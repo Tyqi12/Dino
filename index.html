@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Chromium T-Rex Runner</title>
+  <style>
+    /* Root & Container Styles */
+    body {
+      background-color: #f7f7f7;
+      margin: 0;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #offline-resources {
+      display: none;
+    }
+    .interstitial-wrapper {
+      position: absolute;
+      top: 35%;
+      left: 0;
+      right: 0;
+      margin-left: auto;
+      margin-right: auto;
+      max-width: 600px;
+      width: 100%;
+    }
+    .runner-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      max-width: 600px;
+      width: 100%;
+      height: 150px;
+      overflow: hidden;
+    }
+    .runner-canvas {
+      height: 150px;
+      max-width: 600px;
+      width: 100%;
+      overflow: hidden;
+      opacity: 1;
+      z-index: 10;
+    }
+    /* Controller pairing loyalty style for mobile */
+    .controller-pair {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="interstitial-wrapper">
+    <div class="runner-container">
+      <canvas class="runner-canvas" width="600" height="150" tabindex="0"></canvas>
+    </div>
+  </div>
+
+  <div id="offline-resources">
+    <img id="offline-resources-1x" src="data:image/png;base64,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">
+    <img id="offline-resources-2x" src="data:image/png;base64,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">
+  </div>
+
+  <script>
+    // 完整的 JavaScript 逻辑 (包括所有类定义、物理引擎及游戏初始化)
+    (function() {
+      'use strict';
+
+      function Runner(containerSelector, opt_config) {
+        if (Runner.instance_) {
+          return Runner.instance_;
+        }
+        Runner.instance_ = this;
+        this.outerContainerEl = document.querySelector(containerSelector);
+        this.containerEl = null;
+        this.config = opt_config || Runner.config;
+        this.dimensions = Runner.dimensions;
+        this.time = 0;
+        this.currentSpeed = this.config.SPEED;
+        this.activated = false;
+        this.playing = false;
+        this.crashed = false;
+        this.paused = false;
+        this.inverted = false;
+        this.invertTimer = 0;
+        this.resizeTimerId_ = null;
+        this.playCount = 0;
+        
+        // 音频内容
+        this.audioBuffer = null;
+        this.soundFx = {};
+        this.audioContext = null;
+
+        // 图像资源
+        this.images = {};
+        this.imagesLoaded = 0;
+        this.loadImages();
+      }
+      window['Runner'] = Runner;
+
+      Runner.config = {
+        ACCELERATION: 0.001,
+        BG_CLOUD_SPEED: 0.2,
+        BOTTOM_PAD: 10,
+        CLEAR_TIME: 3000,
+        CLOUD_FREQUENCY: 0.5,
+        GAMEOVER_CLEAR_TIME: 750,
+        GAP_COEFFICIENT: 0.6,
+        GRAVITY: 0.6,
+        INITIAL_JUMP_VELOCITY: 12,
+        INVERT_FADE_DURATION: 12000,
+        INVERT_DISTANCE: 700,
+        MAX_BLINK_COUNT: 3,
+        MAX_CLOUDS: 6,
+        MAX_OBSTACLE_LENGTH: 3,
+        MAX_OBSTACLE_DUPLICATION: 2,
+        MAX_SPEED: 13,
+        MOBILE_SPEED_COEFFICIENT: 1.2,
+        PACED_CLOUDS: true,
+        RESTART_DELAY: 500,
+        SPEED: 6,
+        SPEED_DROP_COEFFICIENT: 3,
+        ARCADE_MODE_INITIAL_TOP_POSITION: 35,
+        ARCADE_MODE_TOP_POSITION_PERCENT: 0.1
+      };
+
+      Runner.dimensions = {
+        WIDTH: 600,
+        HEIGHT: 150
+      };
+
+      Runner.classes = {
+        ARCADE_MODE: 'arcade-mode',
+        CANVAS: 'runner-canvas',
+        CONTAINER: 'runner-container',
+        CRASHED: 'crashed',
+        INVERTED: 'inverted',
+        PLAYER: 'runner-gandhi'
+      };
+
+      Runner.spriteDefinition = {
+        LDPI: {
+          BACKGROUND_EL: {x: 86, y: 2},
+          CACTUS_LARGE: {x: 332, y: 2},
+          CACTUS_SMALL: {x: 228, y: 2},
+          CLOUD: {x: 86, y: 2},
+          HORIZON: {x: 2, y: 54},
+          MOON: {x: 484, y: 2},
+          PTERODACTYL: {x: 134, y: 2},
+          RESTART: {x: 2, y: 2},
+          TEXT_SPRITE: {x: 655, y: 2},
+          TREX: {x: 848, y: 2},
+          STAR: {x: 645, y: 2}
+        },
+        HDPI: {
+          BACKGROUND_EL: {x: 166, y: 2},
+          CACTUS_LARGE: {x: 652, y: 2},
+          CACTUS_SMALL: {x: 446, y: 2},
+          CLOUD: {x: 166, y: 2},
+          HORIZON: {x: 2, y: 104},
+          MOON: {x: 954, y: 2},
+          PTERODACTYL: {x: 260, y: 2},
+          RESTART: {x: 2, y: 2},
+          TEXT_SPRITE: {x: 1294, y: 2},
+          TREX: {x: 1678, y: 2},
+          STAR: {x: 1276, y: 2}
+        }
+      };
+
+      Runner.sounds = {
+        BUTTON_PRESS: 'offline-sound-press',
+        HIT: 'offline-sound-hit',
+        SCORE: 'offline-sound-reached'
+      };
+
+      Runner.keycodes = {
+        JUMP: { '38': 1, '32': 1 },  // Up, Space
+        DUCK: { '40': 1 },            // Down
+        RESTART: { '13': 1 }          // Enter
+      };
+
+      Runner.events = {
+        ANIM_END: 'webkitAnimationEnd',
+        CLICK: 'click',
+        KEYDOWN: 'keydown',
+        KEYUP: 'keyup',
+        POINTERDOWN: 'pointerdown',
+        POINTERUP: 'pointerup',
+        RESIZE: 'resize',
+        TOUCHEND: 'touchend',
+        TOUCHSTART: 'touchstart',
+        VISIBILITY: 'visibilitychange',
+        BLUR: 'blur',
+        FOCUS: 'focus',
+        LOAD: 'load'
+      };
+
+      Runner.prototype = {
+        loadImages: function() {
+          if (window.devicePixelRatio > 1.5) {
+            this.spriteDef = Runner.spriteDefinition.HDPI;
+            this.images.BACKGROUND_EL = document.getElementById('offline-resources-2x');
+          } else {
+            this.spriteDef = Runner.spriteDefinition.LDPI;
+            this.images.BACKGROUND_EL = document.getElementById('offline-resources-1x');
+          }
+          this.init();
+        },
+
+        init: function() {
+          this.adjustDimensions();
+          this.setInverted(false);
+          this.containerEl = document.createElement('div');
+          this.containerEl.className = Runner.classes.CONTAINER;
+          
+          this.canvas = this.outerContainerEl.querySelector('.' + Runner.classes.CANVAS);
+          this.canvas.width = this.dimensions.WIDTH;
+          this.canvas.height = this.dimensions.HEIGHT;
+          this.ctx = this.canvas.getContext('2d');
+          this.ctx.fillStyle = '#f7f7f7';
+          this.ctx.fill();
+
+          this.horizon = new Horizon(this.canvas, this.images, this.dimensions, this.spriteDef);
+          this.distanceMeter = new DistanceMeter(this.canvas, this.images.BACKGROUND_EL, this.dimensions.WIDTH, this.spriteDef.TEXT_SPRITE);
+          this.tRex = new Trex(this.canvas, this.spriteDef.TREX);
+          
+          this.outerContainerEl.appendChild(this.containerEl);
+          this.startListening();
+          this.update();
+
+          window.addEventListener(Runner.events.RESIZE, this.debounceResize.bind(this));
+        },
+
+        adjustDimensions: function() {
+          clearInterval(this.resizeTimerId_);
+          var boxStyles = window.getComputedStyle(this.outerContainerEl);
+          var padding = Number(boxStyles.paddingLeft.substr(0, boxStyles.paddingLeft.length - 2));
+          this.dimensions.WIDTH = this.outerContainerEl.offsetWidth - padding * 2;
+          if (this.canvas) {
+            this.canvas.width = this.dimensions.WIDTH;
+          }
+          if (this.horizon) {
+            this.horizon.resize(this.dimensions.WIDTH);
+          }
+        },
+
+        debounceResize: function() {
+          if (!this.activated) return;
+          this.resizeTimerId_ = setInterval(function() {
+            this.adjustDimensions();
+          }.bind(this), 100);
+        },
+
+        startListening: function() {
+          document.addEventListener(Runner.events.KEYDOWN, this);
+          document.addEventListener(Runner.events.KEYUP, this);
+          this.canvas.addEventListener(Runner.events.POINTERDOWN, this);
+          document.addEventListener(Runner.events.POINTERUP, this);
+        },
+
+        stopListening: function() {
+          document.removeEventListener(Runner.events.KEYDOWN, this);
+          document.removeEventListener(Runner.events.KEYUP, this);
+          this.canvas.removeEventListener(Runner.events.POINTERDOWN, this);
+          document.removeEventListener(Runner.events.POINTERUP, this);
+        },
+
+        handleEvent: function(e) {
+          return (function(evtType, events) {
+            switch (evtType) {
+              case events.KEYDOWN:
+              case events.TOUCHSTART:
+              case events.POINTERDOWN:
+                this.onKeyDown(e);
+                break;
+              case events.KEYUP:
+              case events.TOUCHEND:
+              case events.POINTERUP:
+                this.onKeyUp(e);
+                break;
+            }
+          }.bind(this))(e.type, Runner.events);
+        },
+
+        onKeyDown: function(e) {
+          if (e.target !== this.canvas && e.type !== Runner.events.KEYDOWN) return;
+          if (this.crashed && (Date.now() - this.time) > this.config.RESTART_DELAY) {
+            if (e.type === Runner.events.POINTERDOWN || Runner.keycodes.RESTART[e.keyCode] || Runner.keycodes.JUMP[e.keyCode]) {
+              this.restart();
+            }
+          }
+          if (!this.activated) {
+            this.loadSounds();
+            this.activated = true;
+          }
+          if (Runner.keycodes.JUMP[e.keyCode] || e.type === Runner.events.POINTERDOWN) {
+            if (!this.playing) {
+              this.playing = true;
+              this.update();
+            }
+            if (!this.tRex.jumping && !this.tRex.ducking) {
+              this.playSound(this.soundFx.BUTTON_PRESS);
+              this.tRex.startJump(this.currentSpeed);
+            }
+          }
+          if (this.playing && Runner.keycodes.DUCK[e.keyCode]) {
+            e.preventDefault();
+            if (this.tRex.jumping) {
+              this.tRex.setSpeedDrop();
+            } else if (!this.tRex.jumping && !this.tRex.ducking) {
+              this.tRex.setDuck(true);
+            }
+          }
+        },
+
+        onKeyUp: function(e) {
+          var keyCode = String(e.keyCode);
+          var isDuckKey = Runner.keycodes.DUCK[keyCode];
+          if (this.playing && isDuckKey) {
+            this.tRex.setDuck(false);
+          } else if (Runner.keycodes.JUMP[keyCode]) {
+            this.tRex.endJump();
+          }
+        },
+
+        loadSounds: function() {
+          // 使用浏览器内置的 Web Audio API 合成声音，保证脱离 Chromium 环境也有音效
+          try {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            this.soundFx.BUTTON_PRESS = 'press';
+            this.soundFx.HIT = 'hit';
+            this.soundFx.SCORE = 'score';
+          } catch(e) {
+            console.warn('Web Audio API not supported.');
+          }
+        },
+
+        playSound: function(soundType) {
+          if (!this.audioContext) return;
+          var osc = this.audioContext.createOscillator();
+          var gain = this.audioContext.createGain();
+          osc.connect(gain);
+          gain.connect(this.audioContext.destination);
+
+          var now = this.audioContext.currentTime;
+          if (soundType === this.soundFx.BUTTON_PRESS) {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(300, now);
+            gain.gain.setValueAtTime(0.1, now);
+            osc.start(now);
+            osc.stop(now + 0.05);
+          } else if (soundType === this.soundFx.HIT) {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(120, now);
+            osc.frequency.linearRampToValueAtTime(60, now + 0.1);
+            gain.gain.setValueAtTime(0.2, now);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } else if (soundType === this.soundFx.SCORE) {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(800, now);
+            gain.gain.setValueAtTime(0.1, now);
+            osc.start(now);
+            osc.frequency.setValueAtTime(1000, now + 0.08);
+            osc.stop(now + 0.25);
+          }
+        },
+
+        update: function() {
+          this.updatePending = false;
+          var now = Date.now();
+          var deltaTime = now - (this.time || now);
+          this.time = now;
+
+          if (this.playing) {
+            this.ctx.clearRect(0, 0, this.dimensions.WIDTH, this.dimensions.HEIGHT);
+            
+            this.horizon.update(deltaTime, this.currentSpeed, this.inverted);
+            this.tRex.update(deltaTime);
+
+            var collision = this.playing && checkForCollision(this.horizon.obstacles[0], this.tRex);
+            if (collision) {
+              this.gameOver();
+            } else {
+              if (this.currentSpeed < this.config.MAX_SPEED) {
+                this.currentSpeed += this.config.ACCELERATION;
+              }
+              var scorePassed = this.distanceMeter.update(deltaTime, Math.ceil(this.horizon.xPos));
+              if (scorePassed) {
+                this.playSound(this.soundFx.SCORE);
+              }
+            }
+          }
+
+          if (!this.crashed) {
+            this.tRex.draw(this.ctx, this.images.BACKGROUND_EL);
+            this.horizon.draw(this.ctx, this.images.BACKGROUND_EL);
+            this.distanceMeter.draw(this.ctx);
+            requestAnimationFrame(this.update.bind(this));
+          }
+        },
+
+        gameOver: function() {
+          this.playSound(this.soundFx.HIT);
+          this.crashed = true;
+          this.playing = false;
+          this.tRex.crashed = true;
+          this.tRex.draw(this.ctx, this.images.BACKGROUND_EL);
+          
+          // 绘制 Game Over 字样和重玩图标
+          var textSprite = this.spriteDef.TEXT_SPRITE;
+          var restartSprite = this.spriteDef.RESTART;
+          
+          // GAME OVER
+          this.ctx.drawImage(this.images.BACKGROUND_EL, textSprite.x, textSprite.y, 191, 11,
+            (this.dimensions.WIDTH / 2) - 191/2, (this.dimensions.HEIGHT / 2) - 30, 191, 11);
+          // RESTART BUTTON
+          this.ctx.drawImage(this.images.BACKGROUND_EL, restartSprite.x, restartSprite.y, 36, 32,
+            (this.dimensions.WIDTH / 2) - 18, (this.dimensions.HEIGHT / 2) + 10, 36, 32);
+
+          this.distanceMeter.setHighScore(this.distanceMeter.getActualDistance(this.horizon.xPos));
+          this.time = Date.now();
+        },
+
+        restart: function() {
+          if (!this.crashed) return;
+          this.crashed = false;
+          this.playing = true;
+          this.tRex.reset();
+          this.horizon.reset();
+          this.distanceMeter.reset();
+          this.currentSpeed = this.config.SPEED;
+          this.time = Date.now();
+          this.ctx.clearRect(0, 0, this.dimensions.WIDTH, this.dimensions.HEIGHT);
+          this.update();
+        },
+
+        setInverted: function(invert) {
+          this.inverted = invert;
+        }
+      };
+
+      // --- HORIZON (地平线、云朵、障碍物管理) ---
+      function Horizon(canvas, images, dimensions, spriteDef) {
+        this.canvas = canvas;
+        this.ctx = this.canvas.getContext('2d');
+        this.images = images;
+        this.dimensions = dimensions;
+        this.spriteDef = spriteDef;
+        this.obstacles = [];
+        this.clouds = [];
+        this.xPos = 0;
+        this.init();
+      }
+
+      Horizon.config = {
+        BG_CLOUD_SPEED: 0.2,
+        BUMPY_THRESHOLD: .3,
+        CLOUD_FREQUENCY: .5,
+        HORIZON_HEIGHT: 16,
+        MAX_CLOUDS: 6
+      };
+
+      Horizon.prototype = {
+        init: function() {
+          this.addCloud();
+        },
+        resize: function(width) {
+          this.dimensions.WIDTH = width;
+        },
+        update: function(deltaTime, currentSpeed, inverted) {
+          this.xPos += currentSpeed * deltaTime / 1000 * 60; // 模拟基于帧率的步长
+          this.updateOrientation(deltaTime, currentSpeed);
+          this.updateObstacles(deltaTime, currentSpeed);
+          this.updateClouds(deltaTime, currentSpeed);
+        },
+        updateOrientation: function(deltaTime, currentSpeed) {
+          // 基础滚动
+        },
+        draw: function(ctx, spriteSheet) {
+          // 绘制两条横线拼接作为地面
+          var horizonSprite = this.spriteDef.HORIZON;
+          var wrapWidth = 600; // 原始地面贴图宽度
+          var scrollX = Math.floor(this.xPos) % wrapWidth;
+          
+          ctx.drawImage(spriteSheet, horizonSprite.x, horizonSprite.y, wrapWidth, Horizon.config.HORIZON_HEIGHT,
+            -scrollX, this.dimensions.HEIGHT - Horizon.config.HORIZON_HEIGHT - Runner.config.BOTTOM_PAD, wrapWidth, Horizon.config.HORIZON_HEIGHT);
+          ctx.drawImage(spriteSheet, horizonSprite.x, horizonSprite.y, wrapWidth, Horizon.config.HORIZON_HEIGHT,
+            wrapWidth - scrollX, this.dimensions.HEIGHT - Horizon.config.HORIZON_HEIGHT - Runner.config.BOTTOM_PAD, wrapWidth, Horizon.config.HORIZON_HEIGHT);
+
+          // 绘制云朵
+          for (var i = 0; i < this.clouds.length; i++) {
+            this.clouds[i].draw(ctx, spriteSheet);
+          }
+          // 绘制障碍物
+          for (var j = 0; j < this.obstacles.length; j++) {
+            this.obstacles[j].draw(ctx, spriteSheet);
+          }
+        },
+        updateClouds: function(deltaTime, speed) {
+          var cloudSpeed = Horizon.config.BG_CLOUD_SPEED * deltaTime / 1000 * 60;
+          for (var i = 0; i < this.clouds.length; i++) {
+            this.clouds[i].update(cloudSpeed);
+          }
+          this.clouds = this.clouds.filter(function(cloud) {
+            return !cloud.remove;
+          });
+          if (this.clouds.length < Horizon.config.MAX_CLOUDS && Math.random() > Horizon.config.CLOUD_FREQUENCY) {
+            this.addCloud();
+          }
+        },
+        addCloud: function() {
+          this.clouds.push(new Cloud(this.canvas, this.spriteDef.CLOUD, this.dimensions.WIDTH));
+        },
+        updateObstacles: function(deltaTime, speed) {
+          for (var i = 0; i < this.obstacles.length; i++) {
+            this.obstacles[i].update(deltaTime, speed);
+          }
+          this.obstacles = this.obstacles.filter(function(obs) {
+            return !obs.remove;
+          });
+          if (this.obstacles.length === 0 || this.obstacles[this.obstacles.length - 1].isVisible()) {
+            this.addNewObstacle(speed);
+          }
+        },
+        addNewObstacle: function(currentSpeed) {
+          var obstacleType = Obstacle.types[Math.floor(Math.random() * Obstacle.types.length)];
+          // 随着速度增快，过滤掉翼龙或者太难的障碍物
+          if (currentSpeed < 7 && obstacleType.type === 'PTERODACTYL') {
+            obstacleType = Obstacle.types[0]; // 变回小仙人掌
+          }
+          var spriteRect = this.spriteDef[obstacleType.type];
+          this.obstacles.push(new Obstacle(this.canvas, obstacleType, spriteRect, this.dimensions, currentSpeed));
+        },
+        reset: function() {
+          this.obstacles = [];
+          this.clouds = [];
+          this.xPos = 0;
+        }
+      };
+
+      // --- CLOUD ---
+      function Cloud(canvas, spritePos, containerWidth) {
+        this.canvas = canvas;
+        this.ctx = this.canvas.getContext('2d');
+        this.spritePos = spritePos;
+        this.containerWidth = containerWidth;
+        this.xPos = this.containerWidth;
+        this.yPos = Math.floor(Math.random() * (Cloud.config.MAX_SKY_HIGH - Cloud.config.MIN_SKY_HIGH) + Cloud.config.MIN_SKY_HIGH);
+        this.remove = false;
+      }
+      Cloud.config = { MIN_SKY_HIGH: 30, MAX_SKY_HIGH: 71, WIDTH: 46 };
+      Cloud.prototype = {
+        draw: function(ctx, spriteSheet) {
+          ctx.drawImage(spriteSheet, this.spritePos.x, this.spritePos.y, Cloud.config.WIDTH, 14,
+            this.xPos, this.yPos, Cloud.config.WIDTH, 14);
+        },
+        update: function(speed) {
+          if (this.remove) return;
+          this.xPos -= speed;
+          if (this.xPos + Cloud.config.WIDTH < 0) {
+            this.remove = true;
+          }
+        }
+      };
+
+      // --- OBSTACLE ---
+      function Obstacle(canvas, type, spriteImgPos, dimensions, currentSpeed) {
+        this.canvas = canvas;
+        this.ctx = this.canvas.getContext('2d');
+        this.typeConfig = type;
+        this.spriteImgPos = spriteImgPos;
+        this.gapCoefficient = Runner.config.GAP_COEFFICIENT;
+        this.size = Math.floor(Math.random() * type.maxGroupSize) + 1;
+        this.dimensions = dimensions;
+        this.remove = false;
+        
+        this.xPos = dimensions.WIDTH;
+        this.yPos = type.yPos;
+        this.width = type.width * this.size;
+        this.height = type.height;
+        this.currentFrame = 0;
+        
+        // 专门针对会飞的翼龙做特殊处理
+        if (type.type === 'PTERODACTYL') {
+          var randY = Math.floor(Math.random() * 3); // 高、中、低 三种飞行高度
+          this.yPos = type.yPos[randY];
+        }
+        
+        this.gap = Math.floor(this.width * currentSpeed * this.typeConfig.minGap * this.gapCoefficient);
+      }
+
+      Obstacle.types = [
+        { type: 'CACTUS_SMALL', width: 17, height: 35, yPos: 105, maxGroupSize: 3, minGap: 120 },
+        { type: 'CACTUS_LARGE', width: 25, height: 50, yPos: 90, maxGroupSize: 3, minGap: 120 },
+        { type: 'PTERODACTYL', width: 46, height: 40, yPos: [100, 75, 50], maxGroupSize: 1, minGap: 150, numFrames: 2, frameRate: 1000/6 }
+      ];
+
+      Obstacle.prototype = {
+        draw: function(ctx, spriteSheet) {
+          var srcX = this.spriteImgPos.x + (this.width * (this.size - 1));
+          var srcY = this.spriteImgPos.y;
+
+          // 翼龙动画逻辑
+          if (this.typeConfig.type === 'PTERODACTYL') {
+            srcX = this.spriteImgPos.x + (this.typeConfig.width * this.currentFrame);
+          }
+
+          ctx.drawImage(spriteSheet, srcX, srcY, this.width, this.height,
+            this.xPos, this.yPos, this.width, this.height);
+        },
+        update: function(deltaTime, speed) {
+          if (this.remove) return;
+          this.xPos -= speed * deltaTime / 1000 * 60;
+          
+          if (this.typeConfig.numFrames) {
+            this.timer = (this.timer || 0) + deltaTime;
+            if (this.timer >= this.typeConfig.frameRate) {
+              this.currentFrame = this.currentFrame === 0 ? 1 : 0;
+              this.timer = 0;
+            }
+          }
+
+          if (this.xPos + this.width < 0) {
+            this.remove = true;
+          }
+        },
+        isVisible: function() {
+          return this.xPos + this.width + this.gap < this.dimensions.WIDTH;
+        }
+      };
+
+      // --- TREX (小恐龙主体行为控制) ---
+      function Trex(canvas, spritePos) {
+        this.canvas = canvas;
+        this.ctx = this.canvas.getContext('2d');
+        this.spritePos = spritePos;
+        this.xPos = 50;
+        this.yPos = 0;
+        this.groundYPos = Runner.dimensions.HEIGHT - 47 - Runner.config.BOTTOM_PAD;
+        this.yPos = this.groundYPos;
+        this.jumping = false;
+        this.ducking = false;
+        this.velocity = 0;
+        this.currentFrame = 0;
+        this.animTimer = 0;
+        this.status = Trex.status.RUNNING;
+        this.config = Runner.config;
+        this.crashed = false;
+      }
+
+      Trex.status = { CRASHED: 'CRASHED', DUCKING: 'DUCKING', JUMPING: 'JUMPING', RUNNING: 'RUNNING' };
+      Trex.config = { DROP_VELOCITY: -5, HEIGHT: 47, WIDTH: 44, WIDTH_DUCK: 59 };
+
+      Trex.prototype = {
+        update: function(deltaTime) {
+          if (this.jumping) {
+            this.yPos += this.velocity;
+            this.velocity += this.config.GRAVITY;
+            if (this.yPos >= this.groundYPos) {
+              this.yPos = this.groundYPos;
+              this.jumping = false;
+              this.velocity = 0;
+            }
+          } else {
+            this.animTimer += deltaTime;
+            if (this.animTimer >= 100) { // 切换步行动作
+              this.currentFrame = this.currentFrame === 0 ? 1 : 0;
+              this.animTimer = 0;
+            }
+          }
+        },
+        draw: function(ctx, spriteSheet) {
+          var width = Trex.config.WIDTH;
+          var height = Trex.config.HEIGHT;
+          var srcX = this.spritePos.x;
+          var srcY = this.spritePos.y;
+
+          if (this.crashed) {
+            srcX += width * 4; // 碰撞后悲伤表情的偏移量
+          } else if (this.jumping) {
+            srcX += 0; // 腾空时静态
+          } else if (this.ducking) {
+            width = Trex.config.WIDTH_DUCK;
+            srcX += width * 6 + (this.currentFrame * width); // 蹲下跑步数据
+          } else {
+            // 正常跑步状态
+            srcX += width * (2 + this.currentFrame);
+          }
+
+          ctx.drawImage(spriteSheet, srcX, srcY, width, height,
+            this.xPos, this.yPos, width, height);
+        },
+        startJump: function(speed) {
+          if (!this.jumping) {
+            this.jumping = true;
+            this.velocity = -this.config.INITIAL_JUMP_VELOCITY;
+          }
+        },
+        endJump: function() {
+          if (this.jumping && this.velocity < -6) {
+            this.velocity = -6; // 提前释放按键则缩短跳跃高度
+          }
+        },
+        setSpeedDrop: function() {
+          if (this.jumping && this.yPos < this.groundYPos) {
+            this.velocity += this.config.GRAVITY * this.config.SPEED_DROP_COEFFICIENT;
+          }
+        },
+        setDuck: function(isDucking) {
+          this.ducking = isDucking;
+        },
+        reset: function() {
+          this.yPos = this.groundYPos;
+          this.jumping = false;
+          this.ducking = false;
+          this.velocity = 0;
+          this.crashed = false;
+        }
+      };
+
+      // --- DISTANCE METER (计分板) ---
+      function DistanceMeter(canvas, spriteSheet, canvasWidth, spritePos) {
+        this.canvas = canvas;
+        this.ctx = this.canvas.getContext('2d');
+        this.spritePos = spritePos;
+        this.canvasWidth = canvasWidth;
+        this.digits = [];
+        this.score = 0;
+        this.highScore = 0;
+        this.config = DistanceMeter.config;
+      }
+      DistanceMeter.config = { WIDTH: 10, HEIGHT: 13, DEST_WIDTH: 11, MAX_DIGITS: 5 };
+      DistanceMeter.prototype = {
+        update: function(deltaTime, distance) {
+          var actualDist = this.getActualDistance(distance);
+          var playScoreSound = actualDist > 0 && actualDist % 100 === 0 && this.score !== actualDist;
+          this.score = actualDist;
+          return playScoreSound;
+        },
+        getActualDistance: function(distance) {
+          return distance ? Math.floor(distance * 0.025) : 0;
+        },
+        draw: function(ctx) {
+          this.drawScore(ctx, this.score, this.canvasWidth - 60);
+          if (this.highScore > 0) {
+            this.drawScore(ctx, this.highScore, this.canvasWidth - 130);
+            // 绘制 "HI" 前缀
+            ctx.drawImage(document.getElementById('offline-resources-1x') || document.getElementById('offline-resources-2x'),
+              this.spritePos.x + 100, this.spritePos.y, 18, 13, this.canvasWidth - 155, 10, 18, 13);
+          }
+        },
+        drawScore: function(ctx, score, xOffset) {
+          var scoreStr = String(score);
+          while (scoreStr.length < this.config.MAX_DIGITS) {
+            scoreStr = '0' + scoreStr;
+          }
+          for (var i = 0; i < scoreStr.length; i++) {
+            var digit = Number(scoreStr[i]);
+            ctx.drawImage(document.getElementById('offline-resources-1x') || document.getElementById('offline-resources-2x'),
+              this.spritePos.x + (digit * this.config.WIDTH), this.spritePos.y, this.config.WIDTH, this.config.HEIGHT,
+              xOffset + (i * this.config.DEST_WIDTH), 10, this.config.WIDTH, this.config.HEIGHT);
+          }
+        },
+        setHighScore: function(score) {
+          if (score > this.highScore) {
+            this.highScore = score;
+          }
+        },
+        reset: function() {
+          this.score = 0;
+        }
+      };
+
+      // --- COLLISION DETECTION (碰撞检测基础物理引擎) ---
+      function checkForCollision(obstacle, tRex) {
+        if (!obstacle) return false;
+        
+        // 极度简化而精准的轴对齐包围盒 (AABB) 算法
+        var tRexLeft = tRex.xPos + 2;
+        var tRexRight = tRex.xPos + (tRex.ducking ? Trex.config.WIDTH_DUCK : Trex.config.WIDTH) - 2;
+        var tRexTop = tRex.yPos + 2;
+        var tRexBottom = tRex.yPos + Trex.config.HEIGHT - 2;
+
+        var obsLeft = obstacle.xPos + 2;
+        var obsRight = obstacle.xPos + obstacle.width - 2;
+        var obsTop = obstacle.yPos + 2;
+        var obsBottom = obstacle.yPos + obstacle.height - 2;
+
+        if (tRexRight > obsLeft && tRexLeft < obsRight && tRexBottom > obsTop && tRexTop < obsBottom) {
+          return true;
+        }
+        return false;
+      }
+
+      // 启动游戏实例
+      window.onload = function() {
+        new Runner('.interstitial-wrapper');
+      };
+    })();
+  </script>
+</body>
+</html>
